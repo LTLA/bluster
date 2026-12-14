@@ -87,3 +87,36 @@ test_that("pairwiseRand handles silly inputs", {
     expect_identical(dim(out), c(0L, 0L))
 })
 
+
+test_that("pairwiseRand does not overflow with large clusters", {
+    # 46341^2 > .Machine$integer.max, so the number of pairs between the
+    # two reference clusters does not fit in an integer.
+    n <- 46341L
+    ref <- rep(1:2, each=n)
+    alt <- rep(c(1:2, 1:2), c(n - 1000L, 1000L, 1000L, n - 1000L))
+
+    # Rand index from the contingency table, in double precision.
+    tab <- unclass(table(ref, alt)) + 0
+    npairs <- choose(sum(tab), 2)
+    disagree <- sum(choose(rowSums(tab), 2)) + sum(choose(colSums(tab), 2)) - 2 * sum(choose(tab, 2))
+    expected <- 1 - disagree / npairs
+
+    expect_warning(full <- pairwiseRand(ref, alt, mode="pairs", adjusted=FALSE), NA)
+    expect_false(anyNA(full$total[upper.tri(full$total, diag=TRUE)]))
+    expect_equal(full$total[1,2], as.numeric(n)^2)
+    expect_equal(sum(full$total, na.rm=TRUE), npairs)
+    expect_equal(pairwiseRand(ref, alt, mode="index", adjusted=FALSE), expected)
+
+    # Same for the adjusted Rand index, in either argument order.
+    agree <- sum(choose(tab, 2))
+    by.chance <- sum(choose(rowSums(tab), 2)) * sum(choose(colSums(tab), 2)) / npairs
+    maximum <- (sum(choose(rowSums(tab), 2)) + sum(choose(colSums(tab), 2))) / 2
+    expected.ari <- (agree - by.chance) / (maximum - by.chance)
+
+    expect_warning(ari <- pairwiseRand(ref, alt, mode="index"), NA)
+    expect_equal(ari, expected.ari)
+    expect_equal(pairwiseRand(alt, ref, mode="index"), expected.ari)
+
+    # Merging two large clusters is not a perfect match.
+    expect_lt(pairwiseRand(ref, rep(1L, length(ref)), mode="index", adjusted=FALSE), 0.51)
+})
