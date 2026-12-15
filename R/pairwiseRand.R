@@ -86,11 +86,11 @@ pairwiseRand <- function(ref, alt, mode=c("ratio", "pairs", "index"), adjusted=T
 
     for (i in seq_along(all.lev)) {
         left <- alt[ref==all.lev[i]]
-        tab.left <- table(left)
+        tab.left <- as.numeric(table(left))
 
         for (j in seq_len(i)) {
             right <- alt[ref==all.lev[j]]
-            tab.right <- table(right)
+            tab.right <- as.numeric(table(right))
 
             if (i!=j) {
                 total.pairs <- sum(tab.left) * sum(tab.right) 
@@ -107,7 +107,8 @@ pairwiseRand <- function(ref, alt, mode=c("ratio", "pairs", "index"), adjusted=T
 
     if (adjusted) {
         refn <- table(ref)
-        altn <- table(alt)
+        storage.mode(refn) <- "double"
+        altn <- as.double(table(alt))
 
         # Computing the probability that two randomly chosen cells end up with
         # the same 'alt' label. This is used to compute the expected value for

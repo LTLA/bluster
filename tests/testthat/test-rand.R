@@ -87,3 +87,14 @@ test_that("pairwiseRand handles silly inputs", {
     expect_identical(dim(out), c(0L, 0L))
 })
 
+test_that("pairwiseRand does not overflow with large clusters", {
+    n <- ceiling(sqrt(.Machine$integer.max))
+    ref <- rep(c("a", "b"), each=n)
+
+    expected <- matrix(c(1, NA, 1, 1), ncol = 2, nrow = 2, dimnames = list(c("a", "b"), c("a", "b")))
+    expect_warning(out <- pairwiseRand(ref, ref, mode = "ratio", adjusted=FALSE), NA)
+    expect_identical(out, expected)
+
+    expect_warning(out <- pairwiseRand(ref, ref, mode = "ratio"), NA)
+    expect_identical(out, expected)
+})
