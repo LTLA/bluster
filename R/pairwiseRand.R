@@ -79,21 +79,37 @@
 pairwiseRand <- function(ref, alt, mode=c("ratio", "pairs", "index"), adjusted=TRUE) {
     ref <- as.factor(ref)
     alt <- as.factor(alt)
-    all.lev <- levels(ref)
 
-    correct <- total <- matrix(NA_real_, length(all.lev), length(all.lev), 
-        dimnames=list(all.lev, all.lev))
+    ref.lev <- levels(ref)
+    num.ref.lev <- length(ref.lev)
+    correct <- total <- matrix(
+        NA_real_,
+        num.ref.lev,
+        num.ref.lev,
+        dimnames = list(ref.lev, ref.lev)
+    )
 
-    for (i in seq_along(all.lev)) {
-        left <- alt[ref==all.lev[i]]
-        tab.left <- as.numeric(table(left))
+    stat.by.ref <- split(seq_along(ref), ref)
+    for (i in seq_along(stat.by.ref)) {
+        ref.i <- stat.by.ref[[i]]
+        stat.by.ref[[i]] <- list(
+            number = as.double(length(ref.i)), # coerce to double to avoid integer overflow on multiplication.
+            table = as.double(table(alt[ref.i]))
+        )
+    }
+
+    for (i in seq_len(num.ref.lev)) {
+        left.stats <- stat.by.ref[[i]]
+        num.left <- left.stats$number
+        tab.left <- left.stats$table
 
         for (j in seq_len(i)) {
-            right <- alt[ref==all.lev[j]]
-            tab.right <- as.numeric(table(right))
+            right.stats <- stat.by.ref[[j]]
+            num.right <- right.stats$number
+            tab.right <- right.stats$table
 
-            if (i!=j) {
-                total.pairs <- sum(tab.left) * sum(tab.right) 
+            if (i != j) {
+                total.pairs <- num.left * num.right
                 correct.pairs <- total.pairs - sum(tab.left * tab.right)
             } else {
                 correct.pairs <- sum(choose(tab.left, 2))
@@ -106,24 +122,22 @@ pairwiseRand <- function(ref, alt, mode=c("ratio", "pairs", "index"), adjusted=T
     }
 
     if (adjusted) {
-        refn <- table(ref)
-        storage.mode(refn) <- "double"
-        altn <- as.double(table(alt))
-
         # Computing the probability that two randomly chosen cells end up with
         # the same 'alt' label. This is used to compute the expected value for
         # each entry of 'correct'; either directly, by multiplying this
         # probability by the maximum number of pairs for each cluster, to use
         # on the diagonal; or by multiplying '1 - probability' with the maximum
         # number of pairs between two clusters, to use on the off-diagonal.
+        altn <- as.double(table(alt))
         same.alt.n <- sum(choose(altn, 2))
         total.n <- choose(length(alt), 2)
         same.alt.p <- same.alt.n/total.n
 
-        for (i in seq_along(all.lev)) {
-            leftn <- refn[all.lev[i]]
+        refn <- as.double(table(ref)) # coerce to double to avoid integer overflow on multiplication.
+        for (i in seq_len(num.ref.lev)) {
+            leftn <- refn[i]
             for (j in seq_len(i)) {
-                rightn <- refn[all.lev[j]]
+                rightn <- refn[j]
                 ref.total <- total[j, i]
 
                 if (i!=j) {
