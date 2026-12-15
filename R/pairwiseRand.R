@@ -86,7 +86,6 @@ pairwiseRand <- function(ref, alt, mode=c("ratio", "pairs", "index"), adjusted=T
 
     for (i in seq_along(all.lev)) {
         left <- alt[ref==all.lev[i]]
-        # As doubles: counts of pairs overflow integers beyond ~46000 cells per cluster.
         tab.left <- as.numeric(table(left))
 
         for (j in seq_len(i)) {
@@ -109,7 +108,7 @@ pairwiseRand <- function(ref, alt, mode=c("ratio", "pairs", "index"), adjusted=T
     if (adjusted) {
         refn <- table(ref)
         storage.mode(refn) <- "double"
-        altn <- table(alt)
+        altn <- as.double(table(alt))
 
         # Computing the probability that two randomly chosen cells end up with
         # the same 'alt' label. This is used to compute the expected value for
